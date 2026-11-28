@@ -14,7 +14,16 @@ const SORTS: Record<TopicSort, (a: Item, b: Item) => number> = {
 };
 
 /** A folder's own items, done ones included: the Order and Hide done controls, and reordering by drag. */
-export function FolderItems({ topic, items, folders, hasSubfolders }: { topic: Topic; items: Item[]; folders: FolderOption[]; hasSubfolders: boolean }) {
+interface Props {
+  topic: Topic;
+  /** 1 for an area, 2 and 3 for subfolders. */
+  depth: number;
+  items: Item[];
+  folders: FolderOption[];
+  hasSubfolders: boolean;
+}
+
+export function FolderItems({ topic, depth, items, folders, hasSubfolders }: Props) {
   const { toast } = useApp();
   const rows = useRef(new Map<string, HTMLDivElement>());
   const [drag, setDrag] = useState<{ id: string; order: string[] } | null>(null);
@@ -129,6 +138,8 @@ export function FolderItems({ topic, items, folders, hasSubfolders }: { topic: T
           key={it.id}
           item={it}
           hue={topic.hue}
+          depth={depth}
+          folder={topic.name}
           folders={folders}
           dragging={drag?.id === it.id}
           rowRef={(el) => {

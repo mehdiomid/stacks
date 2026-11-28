@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleanUrl, isLinkLabel, looksLikeInstruction, parseLines, takeWithinLimit } from './parse';
 import { recommend } from './scoring';
 import { DAY } from './time';
-import { isVideoUrl, normalizeUrl, titleFromUrl } from './url';
+import { isVideoUrl, normalizeUrl, siteIcon, titleFromUrl, youtubeId, youtubeThumb } from './url';
 import type { Item, Topic } from '../types';
 
 describe('parseLines', () => {
@@ -88,5 +88,30 @@ describe('recommend', () => {
     const recs = recommend(topics, items, now);
     expect(recs.filter((r) => r.topic.id === 'ml').length).toBe(2);
     expect(recs.find((r) => r.item.id === 'f')?.reason).toBe('finance untouched 45 days');
+  });
+});
+
+describe('thumbnails without a server', () => {
+  it('finds the YouTube id in every link shape', () => {
+    for (const u of [
+      'https://www.youtube.com/watch?v=kCc8FmEb1nY&t=42s',
+      'https://youtu.be/kCc8FmEb1nY?si=abc',
+      'https://m.youtube.com/shorts/kCc8FmEb1nY',
+      'https://www.youtube.com/embed/kCc8FmEb1nY',
+      'https://www.youtube.com/live/kCc8FmEb1nY',
+    ])
+      expect(youtubeId(u)).toBe('kCc8FmEb1nY');
+    expect(youtubeThumb('https://youtu.be/kCc8FmEb1nY')).toBe('https://i.ytimg.com/vi/kCc8FmEb1nY/mqdefault.jpg');
+  });
+  it('ignores links that are not one video', () => {
+    expect(youtubeId('https://www.youtube.com/@karpathy')).toBeNull();
+    expect(youtubeId('https://www.youtube.com/playlist?list=PLx')).toBeNull();
+    expect(youtubeId('https://example.com/watch?v=kCc8FmEb1nY')).toBeNull();
+    expect(youtubeId(null)).toBeNull();
+  });
+  it('asks the site itself for its icon, over https', () => {
+    expect(siteIcon('http://arxiv.org/abs/2106.09685')).toBe('https://arxiv.org/favicon.ico');
+    expect(siteIcon('https://www.rust-lang.org/learn')).toBe('https://www.rust-lang.org/favicon.ico');
+    expect(siteIcon('mailto:a@b.c')).toBeNull();
   });
 });

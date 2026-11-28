@@ -15,6 +15,9 @@ const LONG = 140;
 interface Props {
   item: Item;
   hue: number;
+  /** The folder's level (1 to 3) and name, for the picture box when there's no image. */
+  depth?: number;
+  folder?: string;
   folders: FolderOption[];
   /** Reordering within the folder: drag the handle, or use the up and down arrow keys on it. */
   dragging?: boolean;
@@ -23,7 +26,7 @@ interface Props {
   onHandleKey?: (key: 'ArrowUp' | 'ArrowDown') => void;
 }
 
-export function ItemRow({ item, hue, folders, dragging, rowRef, onHandlePointerDown, onHandleKey }: Props) {
+export function ItemRow({ item, hue, depth, folder, folders, dragging, rowRef, onHandlePointerDown, onHandleKey }: Props) {
   const { toast } = useApp();
   const markDone = useMarkDone();
   const done = !!item.doneAt;
@@ -85,7 +88,7 @@ export function ItemRow({ item, hue, folders, dragging, rowRef, onHandlePointerD
         <span />
       )}
       <button className="thumb-link" onClick={toggle} tabIndex={-1} aria-hidden="true">
-        <Thumb item={item} hue={hue} />
+        <Thumb item={item} hue={hue} depth={depth} folder={folder} />
       </button>
       <div className="ibody">
         {editing ? (

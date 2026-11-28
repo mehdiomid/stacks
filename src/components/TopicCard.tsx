@@ -254,7 +254,7 @@ export function TopicCard(p: Props) {
 
       {topic.open && (
         <div className="topic-body">
-          <FolderItems topic={topic} items={items} folders={folders} hasSubfolders={subfolderCount > 0} />
+          <FolderItems topic={topic} depth={depth} items={items} folders={folders} hasSubfolders={subfolderCount > 0} />
           {subfolderCount > 0 && <div className="subtopics">{p.subfolders}</div>}
         </div>
       )}

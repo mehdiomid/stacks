@@ -4,7 +4,7 @@ import { recommend } from '../lib/scoring';
 import { formatDuration } from '../lib/time';
 import { dismissItem, snoozeItem } from '../store';
 import { useMarkDone } from './useMarkDone';
-import { indexTree, pathLabel } from '../lib/tree';
+import { indexTree, pathLabel, pathOf } from '../lib/tree';
 import type { Item, Topic } from '../types';
 import { Thumb } from './Thumb';
 
@@ -23,7 +23,7 @@ export function UpNext({ topics, items }: { topics: Topic[]; items: Item[] }) {
       {recs.map(({ item, topic, reason }) => (
         <div className="rec" key={item.id}>
           <div className="rec-top">
-            <Thumb item={item} hue={topic.hue} />
+            <Thumb item={item} hue={topic.hue} depth={pathOf(topic, tree).length} folder={topic.name} />
             <div style={{ minWidth: 0 }}>
               {item.url ? (
                 <a className="rec-title" href={item.url} target="_blank" rel="noopener noreferrer">
