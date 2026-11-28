@@ -34,7 +34,7 @@ export async function createTopic(name: string, open = true, parentId: string | 
     createdAt: now,
     lastActivityAt: now,
     open,
-    sort: 'oldest',
+    sort: 'mine',
   };
   await changed(db.topics.add(topic));
   return topic.id;
@@ -51,6 +51,12 @@ export async function ensureTopicPath(names: string[], open = true): Promise<str
 export const renameTopic = (id: string, name: string) => changed(db.topics.update(id, { name: name.trim() }));
 export const setTopicOpen = (id: string, open: boolean) => db.topics.update(id, { open });
 export const setTopicSort = (id: string, sort: TopicSort) => db.topics.update(id, { sort });
+export const setTopicHideDone = (id: string, hideDone: boolean) => db.topics.update(id, { hideDone });
+
+/** Saves a folder's "My order": `ids` lists its items top to bottom. */
+export async function reorderItems(ids: string[]): Promise<void> {
+  await changed(db.transaction('rw', db.items, () => Promise.all(ids.map((id, order) => db.items.update(id, { order })))));
+}
 
 /**
  * 'all' deletes the folder, its subfolders and every item in them.
@@ -175,7 +181,8 @@ export async function setDone(id: string, done: boolean): Promise<void> {
 export const snoozeItem = (id: string, days = 3) => changed(db.items.update(id, { snoozedUntil: Date.now() + days * DAY }));
 export const dismissItem = (id: string) => changed(db.items.update(id, { dismissed: true }));
 export const restoreItem = (id: string) => changed(db.items.update(id, { dismissed: false, snoozedUntil: null }));
-export const moveItem = (id: string, topicId: string) => changed(db.items.update(id, { topicId }));
+// Its old position means nothing in the new folder, so it goes last there.
+export const moveItem = (id: string, topicId: string) => changed(db.items.update(id, { topicId, order: undefined }));
 export const deleteItem = (id: string) => changed(db.items.delete(id));
 export const updateItem = (id: string, patch: Partial<Item>) => changed(db.items.update(id, patch));
 

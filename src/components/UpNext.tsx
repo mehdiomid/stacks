@@ -2,13 +2,15 @@ import { useMemo } from 'react';
 import { useApp } from '../app-context';
 import { recommend } from '../lib/scoring';
 import { formatDuration } from '../lib/time';
-import { dismissItem, setDone, snoozeItem } from '../store';
+import { dismissItem, snoozeItem } from '../store';
+import { useMarkDone } from './useMarkDone';
 import { indexTree, pathLabel } from '../lib/tree';
 import type { Item, Topic } from '../types';
 import { Thumb } from './Thumb';
 
 export function UpNext({ topics, items }: { topics: Topic[]; items: Item[] }) {
   const { toast } = useApp();
+  const markDone = useMarkDone();
   const recs = useMemo(() => recommend(topics, items), [topics, items]);
   const tree = useMemo(() => indexTree(topics), [topics]);
   const open = items.filter((i) => !i.doneAt).length;
@@ -40,10 +42,7 @@ export function UpNext({ topics, items }: { topics: Topic[]; items: Item[] }) {
           <div className="rec-actions">
             <button
               className="mini ok"
-              onClick={() => {
-                void setDone(item.id, true);
-                toast('Marked done. A new star is lit.');
-              }}
+              onClick={() => markDone(item, true)}
             >
               ✓ Done
             </button>

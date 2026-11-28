@@ -1,5 +1,6 @@
 export type ItemKind = 'link' | 'video' | 'note';
-export type TopicSort = 'oldest' | 'newest' | 'title';
+/** 'mine' is the order you set by dragging (Item.order). */
+export type TopicSort = 'mine' | 'oldest' | 'newest' | 'title';
 
 export interface Topic {
   id: string;
@@ -14,6 +15,8 @@ export interface Topic {
   lastActivityAt: number;
   open: boolean;
   sort: TopicSort;
+  /** Leave done items out of this folder's list. */
+  hideDone?: boolean;
   /** Created by "Load example topics". */
   example?: boolean;
 }
@@ -47,6 +50,8 @@ export interface Item {
   /** Seconds, for videos. */
   duration: number | null;
   addedAt: number;
+  /** Position in the folder's "My order", set by dragging. Absent: ordered by addedAt, so new items go last. */
+  order?: number;
   doneAt: number | null;
   snoozedUntil: number | null;
   /** "Not interested": kept in the list, never recommended. */
