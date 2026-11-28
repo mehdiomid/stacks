@@ -2,7 +2,7 @@
 
 A local-first assistant for everything you mean to read or watch: articles, YouTube videos, courses and quick notes.
 
-Paste one link, or dump a whole notebook page of links and notes, and Stacks sorts every piece into the right topic. Topics are ranked by importance with drag and drop. An **Up next** panel keeps recommending what to get to, based on topic importance and on what you've been neglecting. Check items off as you finish them, and each one lights a gold star in the background.
+Paste one link, or dump a whole notebook page of links and notes, and Stacks sorts every piece into the right topic. Topics are ranked by importance with drag and drop. An **Up next** panel keeps recommending what to get to, based on topic importance and on what you've been neglecting. Mark items done as you finish them, and each one lights a gold star in the background.
 
 Your lists stay on your device. The server stores nothing, even when Stacks is hosted in the cloud.
 
@@ -70,7 +70,10 @@ Stop it with `docker compose down`. Your data is unaffected because it lives in 
 | **Duplicates** | Links you already saved are recognized (tracking parameters and `youtu.be` short links are normalized) and left unchecked. |
 | **Ranked topics** | Drag the ⋮⋮ handle up or down to reorder, on desktop or touch. Keyboard users can focus the handle and press ↑/↓. The rank badge shows priority ("2", or "2.1" for the first folder inside the second). |
 | **Folders and subfolders** | Topics can hold subfolders, up to 3 levels: Robotics › Papers › Grasping. Write `\robotics\papers` in the box to choose the folder yourself; it's created if it doesn't exist. Typing `\` lists your folders. Drag a topic right to put it inside the one above, left to take it out. See [Folders, subfolders and `\` paths](#folders-subfolders-and--paths). |
-| **Topic cards** | Expand and collapse, progress bar (counting subfolders too), "untouched N days" warning, sort by oldest, newest or title, rename, **+ Subfolder**, **Move into…**, delete, and a "N done" fold. |
+| **Topic cards** | Expand and collapse, progress bar (counting subfolders too), "untouched N days" warning, rename, **+ Subfolder**, **Move into…**, delete. Subfolders are tinted lighter shades of their area's color. |
+| **Pictures** | The page's preview image when there is one. Otherwise, without any server: a YouTube video's thumbnail (built from its link), else the site's own icon (`/favicon.ico`, loaded from the site itself) with its domain, else the folder's name. Behind the icon and the name is the area's color, a little lighter for each subfolder level. |
+| **Ordering items** | Drag an item's ⋮⋮ handle up or down (or use the arrow keys on it) to set the folder's **My order**; the folder switches to it automatically. New items go to the bottom. The **Order** menu also offers oldest, newest or title. Moving between folders is in the item's **⋯ → Move to**. |
+| **Done** | The **○ Mark done** button marks an item done right away, with **Undo** in the message for a few seconds; **✓ Done** marks it not done again. Done items stay in place, tagged green with "done N days ago". **Hide done** next to the Order menu leaves them out of that folder's list. |
 | **Up next** | Always-visible recommendations with the reason for each pick. Done, Snooze 3 days, Not interested, Open. |
 | **Reminders** | Optional desktop notification, once a day at most, for your top pick while the app is open. |
 | **Progress** | A line under the title ("3 more and Machine Learning is halfway done") and a gold star for every finished item. |
@@ -133,8 +136,8 @@ Limits to know about:
 
 | Table | Contents |
 |---|---|
-| `topics` | id, name, order (priority), hue, createdAt, lastActivityAt, open, sort |
-| `items` | id, topicId, kind (link/video/note), url, normUrl, title, description, siteName, author, image, duration, addedAt, doneAt, snoozedUntil, dismissed |
+| `topics` | id, name, order (priority), hue, createdAt, lastActivityAt, open, sort (my order, oldest, newest, title), hideDone |
+| `items` | id, topicId, kind (link/video/note), url, normUrl, title, description, siteName, author, image, duration, addedAt, order (position in My order; absent means by date added), doneAt, snoozedUntil, dismissed |
 | `settings` | AI provider and models, daily limit, remembered keys, backup folder handle, reminder setting |
 | `usage` | tokens used per calendar day |
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AppContext } from './app-context';
+import { AppContext, type ToastAction } from './app-context';
 import { db, getSetting, setSetting } from './db';
 import { useReminders } from './lib/reminders';
 import { getAISettings } from './settings';
@@ -46,13 +46,13 @@ export default function App() {
     if (topics?.length && introSeen === false) void setSetting('introSeen', true);
   }, [topics, introSeen]);
   const [settings, setSettings] = useState<{ notice?: string } | null>(null);
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<{ message: string; action?: ToastAction } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const toast = useCallback((message: string) => {
-    setToastMsg(message);
+  const toast = useCallback((message: string, action?: ToastAction) => {
+    setToastMsg({ message, action });
     clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(null), 2600);
+    toastTimer.current = setTimeout(() => setToastMsg(null), action ? 5000 : 2600);
   }, []);
   const actions = useMemo(() => ({ toast, openSettings: (notice?: string) => setSettings({ notice }) }), [toast]);
 
@@ -82,7 +82,18 @@ export default function App() {
       {settings && <SettingsModal notice={settings.notice} onClose={() => setSettings(null)} />}
       {toastMsg && (
         <div className="toast" role="status">
-          {toastMsg}
+          {toastMsg.message}
+          {toastMsg.action && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                toastMsg.action!.run();
+                setToastMsg(null);
+              }}
+            >
+              {toastMsg.action.label}
+            </button>
+          )}
         </div>
       )}
     </AppContext.Provider>

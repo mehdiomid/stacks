@@ -1,9 +1,9 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { createTopic, deleteTopic, renameTopic, setTopicOpen, setTopicParent, setTopicSort } from '../store';
+import { createTopic, deleteTopic, renameTopic, setTopicOpen, setTopicParent } from '../store';
 import { daysSince } from '../lib/time';
 import { MAX_DEPTH } from '../lib/tree';
-import type { Item, Topic, TopicSort } from '../types';
-import { ItemRow } from './ItemRow';
+import type { Item, Topic } from '../types';
+import { FolderItems } from './FolderItems';
 import { useApp } from '../app-context';
 import { refreshPreviews } from '../ingest';
 import { STATIC_HOSTING } from '../lib/hosting';
@@ -39,12 +39,6 @@ interface Props {
   onHandleKey: (key: string) => void;
   subfolders: ReactNode;
 }
-
-const SORTS: Record<TopicSort, (a: Item, b: Item) => number> = {
-  oldest: (a, b) => a.addedAt - b.addedAt,
-  newest: (a, b) => b.addedAt - a.addedAt,
-  title: (a, b) => a.title.localeCompare(b.title),
-};
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -86,8 +80,6 @@ export function TopicCard(p: Props) {
     }
   }
 
-  const open = items.filter((i) => !i.doneAt).sort(SORTS[topic.sort]);
-  const done = items.filter((i) => i.doneAt).sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
   const allDone = allItems.filter((i) => i.doneAt).length;
   const pct = allItems.length ? Math.round((allDone / allItems.length) * 100) : 0;
   const idle = daysSince(topic.lastActivityAt);
@@ -262,28 +254,7 @@ export function TopicCard(p: Props) {
 
       {topic.open && (
         <div className="topic-body">
-          {items.length > 1 && (
-            <div className="sort">
-              <label htmlFor={`sort-${topic.id}`}>Order</label>
-              <select id={`sort-${topic.id}`} value={topic.sort} onChange={(e) => void setTopicSort(topic.id, e.target.value as TopicSort)}>
-                <option value="oldest">Oldest first</option>
-                <option value="newest">Newest first</option>
-                <option value="title">By title</option>
-              </select>
-            </div>
-          )}
-          {open.map((it) => (
-            <ItemRow key={it.id} item={it} hue={topic.hue} folders={folders} />
-          ))}
-          {!open.length && !subfolderCount && <p className="empty-topic">{items.length ? 'Everything here is done. Nice work.' : 'Nothing here yet.'}</p>}
-          {done.length > 0 && (
-            <details className="done-toggle">
-              <summary>{done.length} done</summary>
-              {done.map((it) => (
-                <ItemRow key={it.id} item={it} hue={topic.hue} folders={folders} />
-              ))}
-            </details>
-          )}
+          <FolderItems topic={topic} depth={depth} items={items} folders={folders} hasSubfolders={subfolderCount > 0} />
           {subfolderCount > 0 && <div className="subtopics">{p.subfolders}</div>}
         </div>
       )}

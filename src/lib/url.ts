@@ -41,6 +41,47 @@ export function domainOf(raw: string | null): string {
   }
 }
 
+/** The 11-character id of a YouTube video link (watch, youtu.be, shorts, embed, live), or null. */
+export function youtubeId(raw: string | null): string | null {
+  if (!raw) return null;
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const host = u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+  const parts = u.pathname.split('/').filter(Boolean);
+  const id =
+    host === 'youtu.be'
+      ? parts[0]
+      : host === 'youtube.com' || host === 'youtube-nocookie.com'
+        ? u.pathname === '/watch'
+          ? u.searchParams.get('v')
+          : ['shorts', 'embed', 'live', 'v'].includes(parts[0])
+            ? parts[1]
+            : null
+        : null;
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+/** A video's thumbnail, built from its link alone (no server needed). 320×180, so no black bars. */
+export function youtubeThumb(raw: string | null): string | null {
+  const id = youtubeId(raw);
+  return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null;
+}
+
+/** The site's own icon, from the site itself (never through a third-party icon service). */
+export function siteIcon(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? `https://${u.host}/favicon.ico` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function isVideoUrl(raw: string): boolean {
   const d = domainOf(raw);
   if (d === 'youtu.be' || d === 'vimeo.com') return true;

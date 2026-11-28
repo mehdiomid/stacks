@@ -2,17 +2,34 @@ import { useState } from 'react';
 import { useApp } from '../app-context';
 import { refreshPreviews } from '../ingest';
 import { STATIC_HOSTING } from '../lib/hosting';
-import { deleteItem, moveItem, restoreItem, setDone, snoozeItem, updateItem } from '../store';
+import { deleteItem, moveItem, restoreItem, snoozeItem, updateItem } from '../store';
 import { ago, formatDuration } from '../lib/time';
 import { domainOf } from '../lib/url';
 import type { Item, ItemLink } from '../types';
 import { Thumb } from './Thumb';
 import type { FolderOption } from './TopicCard';
+import { useMarkDone } from './useMarkDone';
 
 const LONG = 140;
 
-export function ItemRow({ item, hue, folders }: { item: Item; hue: number; folders: FolderOption[] }) {
+interface Props {
+  item: Item;
+  hue: number;
+  /** The folder's level (1 to 3) and name, for the picture box when there's no image. */
+  depth?: number;
+  folder?: string;
+  folders: FolderOption[];
+  /** Reordering within the folder: drag the handle, or use the up and down arrow keys on it. */
+  dragging?: boolean;
+  rowRef?: (el: HTMLDivElement | null) => void;
+  onHandlePointerDown?: (e: React.PointerEvent) => void;
+  onHandleKey?: (key: 'ArrowUp' | 'ArrowDown') => void;
+}
+
+export function ItemRow({ item, hue, depth, folder, folders, dragging, rowRef, onHandlePointerDown, onHandleKey }: Props) {
   const { toast } = useApp();
+  const markDone = useMarkDone();
+  const done = !!item.doneAt;
   const [tools, setTools] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -20,7 +37,13 @@ export function ItemRow({ item, hue, folders }: { item: Item; hue: number; folde
   const [description, setDescription] = useState(item.description);
   const [refreshing, setRefreshing] = useState(false);
   const snoozed = item.snoozedUntil && item.snoozedUntil > Date.now();
-  const meta = [item.siteName, item.author, item.kind === 'video' ? formatDuration(item.duration) : '', `added ${ago(item.addedAt)}`].filter(Boolean);
+  const meta = [
+    item.siteName,
+    item.author,
+    item.kind === 'video' ? formatDuration(item.duration) : '',
+    `added ${ago(item.addedAt)}`,
+    item.doneAt ? `done ${ago(item.doneAt)}` : '',
+  ].filter(Boolean);
   const isLong = item.description.length > LONG || item.description.includes('\n');
   // Links are shown only when the item is expanded; a single-link item gets one "Open" row.
   const linkRows: Pick<ItemLink, 'url' | 'label' | 'title' | 'siteName' | 'kind'>[] = item.links?.length
@@ -45,19 +68,27 @@ export function ItemRow({ item, hue, folders }: { item: Item; hue: number; folde
   }
 
   return (
-    <div className={`item ${item.doneAt ? 'done' : ''}`}>
-      <input
-        type="checkbox"
-        className="check"
-        checked={!!item.doneAt}
-        onChange={(e) => {
-          void setDone(item.id, e.target.checked);
-          if (e.target.checked) toast('Marked done. A new star is lit.');
-        }}
-        aria-label={`Mark “${item.title}” done`}
-      />
+    <div className={`item ${done ? 'done' : ''} ${dragging ? 'dragging' : ''}`} ref={rowRef}>
+      {onHandlePointerDown ? (
+        <button
+          className="handle"
+          aria-label={`Move “${item.title}”: drag up or down, or use the arrow keys`}
+          title="Drag up or down to reorder"
+          onPointerDown={onHandlePointerDown}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              onHandleKey?.(e.key);
+            }
+          }}
+        >
+          ⋮⋮
+        </button>
+      ) : (
+        <span />
+      )}
       <button className="thumb-link" onClick={toggle} tabIndex={-1} aria-hidden="true">
-        <Thumb item={item} hue={hue} />
+        <Thumb item={item} hue={hue} depth={depth} folder={folder} />
       </button>
       <div className="ibody">
         {editing ? (
@@ -163,9 +194,23 @@ export function ItemRow({ item, hue, folders }: { item: Item; hue: number; folde
           </div>
         )}
       </div>
-      <button className="more" onClick={() => setTools((t) => !t)} aria-label={`More for “${item.title}”`} aria-expanded={tools}>
-        ⋯
-      </button>
+      <div className="iactions">
+        <button
+          className={`done-btn ${done ? 'on' : ''}`}
+          aria-pressed={done}
+          aria-label={done ? `“${item.title}” is done. Mark it not done` : `Mark “${item.title}” done`}
+          title={done ? 'Done. Click to mark it not done' : 'Mark done'}
+          onClick={() => markDone(item, !done)}
+        >
+          <span className="ic" aria-hidden="true">
+            {done ? '✓' : ''}
+          </span>
+          <span className="lbl">{done ? 'Done' : 'Mark done'}</span>
+        </button>
+        <button className="more" onClick={() => setTools((t) => !t)} aria-label={`More for “${item.title}”`} aria-expanded={tools}>
+          ⋯
+        </button>
+      </div>
     </div>
   );
 }
